@@ -1,8 +1,8 @@
 Package: com.local.prismcam
 Name: PrismCam
 Version: 0.1.0
-Architecture: iphoneos-arm64e
-Description: Local-only virtual camera controller for RootHide Dopamine.
+Architecture: iphoneos-arm64
+Description: Local-only virtual camera controller for Dopamine rootless.
 Maintainer: Local Build
 Author: Local Build
 Section: Tweaks

@@ -1,39 +1,34 @@
-name: Build RootHide DEB
-
+name: Build PrismCam Dopamine Rootless DEB
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     env:
-      THEOS: ${{ github.workspace }}/../theos
-
+      THEOS: ${{ runner.temp }}/theos
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
-      - name: Install RootHide Theos
-        run: bash -c "$(curl -fsSL https://raw.githubusercontent.com/roothide/theos/master/bin/install-theos)"
-
+      - name: Install standard Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git "$THEOS"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          brew install ldid
       - name: Validate project
         run: /usr/bin/python3 scripts/validate_project.py
-
       - name: Build release package
-        run: >-
-          make clean package FINALPACKAGE=1
-          THEOS_PACKAGE_SCHEME=roothide
-          ARCHS="arm64 arm64e"
-          TARGET=iphone:clang:latest:15.0
-
+        run: |
+          make clean package FINALPACKAGE=1 \
+            THEOS_PACKAGE_SCHEME=rootless \
+            ARCHS="arm64 arm64e" \
+            TARGET=iphone:clang:latest:16.0
       - name: Upload DEB
         uses: actions/upload-artifact@v4
         with:
-          name: PrismCam-RootHide-DEB
+          name: PrismCam-Dopamine-Rootless-DEB
           path: packages/*.deb
           if-no-files-found: error
           retention-days: 14

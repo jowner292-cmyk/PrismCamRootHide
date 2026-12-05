@@ -1,18 +1,12 @@
 #import "PCShared.h"
 
-#if __has_include(<roothide.h>)
-#import <roothide.h>
-#else
-#define jbroot(path) (path)
-#endif
-
 #include <sys/stat.h>
 
 NSString *const PCConfigChangedNotification = @"com.local.prismcam.config-changed";
 NSString *const PCDefaultSourceMode = @"image";
 
 NSString *PCSharedDirectory(void) {
-    return jbroot(@"/var/mobile/Library/PrismCam");
+    return @"/var/mobile/Library/PrismCam";
 }
 
 NSString *PCConfigPath(void) {

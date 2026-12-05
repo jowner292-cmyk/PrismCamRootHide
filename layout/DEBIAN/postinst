@@ -1,17 +1,13 @@
 #!/bin/sh
-
-set -u
-
+set -eu
 SHARED_DIR="/var/mobile/Library/PrismCam"
-PLIST="/Library/LaunchDaemons/com.local.prismcam.streamd.plist"
-
+PLIST="/var/jb/Library/LaunchDaemons/com.local.prismcam.streamd.plist"
+APP="/var/jb/Applications/PrismCam.app"
 mkdir -p "$SHARED_DIR"
 chown mobile:mobile "$SHARED_DIR" 2>/dev/null || true
 chmod 750 "$SHARED_DIR" 2>/dev/null || true
-
-launchctl unload "$PLIST" 2>/dev/null || true
-launchctl load "$PLIST" 2>/dev/null || true
-uicache -p /Applications/PrismCam.app 2>/dev/null || true
-
+# Reload only PrismCam's own service.
+launchctl bootout system "$PLIST" 2>/dev/null || true
+launchctl bootstrap system "$PLIST" 2>/dev/null || launchctl load "$PLIST" 2>/dev/null || true
+uicache -p "$APP" 2>/dev/null || true
 exit 0
-

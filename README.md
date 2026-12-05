@@ -1,83 +1,52 @@
-# PrismCam for RootHide Dopamine
+# PrismCam for Dopamine Rootless
 
-Clean-room virtual-camera MVP for an iPhone 11 Pro Max (A13/arm64e) on iOS 16.2.
+Clean-room virtual-camera MVP for an iPhone 11 Pro Max (A13/arm64e) running standard Dopamine rootless on iOS 16.0. This is independent of the closed-source VCam tweak.
 
 ## Features
-
 - Still-image and looping-video sources selected in the app.
-- OBS Virtual Camera input over trusted Wi-Fi through `tools/obs_relay.py`.
-- Automatic color synchronization using center-region color averages from the real and virtual frames.
-- Manual red, green, and blue gain controls.
-- No account server, telemetry, root daemon, CoreTelephony access, or downloaded executable code.
-- Four-hour activation lease. Enabling the feature again renews the lease.
-- An always-on magenta frame marker and SpringBoard banner while virtual-camera mode is armed.
+- OBS Virtual Camera input over trusted Wi-Fi through tools/obs_relay.py.
+- Automatic color synchronization and manual RGB gain controls.
+- No account server, telemetry, CoreTelephony access, or downloaded executable code.
+- Four-hour activation lease.
+- Always-on magenta frame marker and SpringBoard banner while virtual-camera mode is armed.
 
 ## Safety boundary
-
-This build is intended for local testing, content production, and accessibility workflows. It deliberately has no hidden mode: the output marker and the SpringBoard indicator cannot be disabled from configuration. Do not use it to misrepresent a live camera feed, defeat identity checks, or access another person's device.
+This build is intended for local testing, content production, and accessibility workflows. It has no hidden mode: the output marker and SpringBoard indicator cannot be disabled from configuration. Do not use it to misrepresent a live camera feed, defeat identity checks, or access another person's device.
 
 ## Architecture
+- app: UIKit controller app; stores local settings and selected media.
+- daemon: unprivileged mobile daemon; loops local video or accepts paired MJPEG frames from the OBS relay.
+- camera: MobileSubstrate hook for camera-pipeline sample buffers.
+- overlay: persistent SpringBoard safety banner.
+- shared: mobile-user configuration and file paths.
+- layout: rootless launch daemon and package lifecycle scripts.
 
-- `app/`: UIKit controller app; stores only local settings and selected media.
-- `daemon/`: unprivileged `mobile` daemon; loops local video or accepts paired MJPEG frames from the OBS relay.
-- `camera/`: MobileSubstrate hook for `cameracaptured`/`mediaserverd`; performs aspect-fill, color matching, and in-place Core Image rendering.
-- `overlay/`: persistent SpringBoard safety banner.
-- `shared/`: RootHide-aware paths and configuration.
-- `layout/`: launch daemon and package lifecycle scripts.
+The project uses standard Theos rootless packaging. Files staged under Library and usr are installed under /var/jb on Dopamine; user data remains under /var/mobile/Library/PrismCam.
 
-RootHide uses a randomly named jailbreak root, not a fixed `/var/jb`. The source therefore resolves paths with `jbroot()` and is packaged with `THEOS_PACKAGE_SCHEME=roothide`.
+## Build
+Build on macOS with Xcode command-line tools, an iOS SDK, standard Theos, and ldid.
 
-## Build requirements
+    git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+    export THEOS="$HOME/theos"
+    make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS="arm64 arm64e" TARGET=iphone:clang:latest:16.0
 
-The camera processes on this A13 device use arm64e. Theos documents that current arm64e system-tweak ABI builds require Apple's linker, so build this project on macOS with Xcode, an iOS 16 SDK, and the RootHide Theos fork.
-
-```sh
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/roothide/theos/master/bin/install-theos)"
-export THEOS="$HOME/theos"
-make clean package FINALPACKAGE=1
-```
-
-The resulting package is written to `packages/`. Install it through Sileo/Zebra on the RootHide jailbreak, then perform one userspace reboot or respring so SpringBoard and the camera services load the new tweak. The package scripts intentionally do not kill camera services during installation.
+The package is written to packages/. Install through Sileo/Zebra. Package scripts reload only PrismCam's own launch daemon and do not stop other camera/streaming packages. It declares iphoneos-arm64, matching this phone's dpkg architecture, and builds arm64/arm64e slices.
 
 ## Build without a Mac
-
-The repository includes `.github/workflows/build-deb.yml`, which builds the RootHide package on a GitHub-hosted macOS runner.
-
-1. Create an empty GitHub repository and upload the complete project, including the hidden `.github` directory.
-2. Open the repository's **Actions** tab and select **Build RootHide DEB**.
-3. Choose **Run workflow** and wait for the build to finish.
-4. Open the completed run and download the **PrismCam-RootHide-DEB** artifact.
-5. Extract the downloaded ZIP to obtain the `.deb` file.
-
-The workflow is manual-only and does not need signing secrets. GitHub Actions packages artifacts as ZIP downloads, so the `.deb` is inside that ZIP.
+The repository includes .github/workflows/main.yml. Open Actions, run Build PrismCam Dopamine Rootless DEB, and download the PrismCam-Dopamine-Rootless-DEB artifact.
 
 ## OBS on Windows
-
-1. Install FFmpeg and ensure `ffmpeg.exe` is in `PATH`.
-2. Open OBS and start **Virtual Camera**.
-3. In PrismCam, select **OBS**, copy the pairing token, and enable the camera for four hours.
+1. Install FFmpeg and ensure ffmpeg.exe is in PATH.
+2. Open OBS and start Virtual Camera.
+3. In PrismCam, select OBS, copy the pairing token, and enable the camera for four hours.
 4. Find the iPhone's LAN IP and run:
 
-```powershell
-python tools\obs_relay.py --phone 192.168.1.50 --token TOKEN_FROM_APP
-```
+    python tools/obs_relay.py --phone 192.168.1.50 --token TOKEN_FROM_APP
 
-The relay captures `OBS Virtual Camera`, encodes 1280-wide MJPEG at 15 fps, and sends it to TCP port 5600. The phone listens only while OBS mode is armed. Pairing prevents accidental connections, but MJPEG is not encrypted; use a trusted LAN or an isolated hotspot.
+The relay captures OBS Virtual Camera, encodes 1280-wide MJPEG at 15 fps, and sends it to TCP port 5600. The phone listens only while OBS mode is armed. MJPEG is not encrypted; use a trusted LAN or isolated hotspot.
 
 ## Validation
+Run python3 scripts/validate_project.py to check property lists, Debian metadata, rootless paths, Objective-C/Logos delimiters, and Python syntax.
 
-The validation script checks all property lists, Debian metadata, Python syntax, and accidental fixed `/var/jb` paths:
-
-```sh
-python3 scripts/validate_project.py
-```
-
-## Known limitation
-
-`BWNodeOutput` and the two fallback classes are private camera-pipeline implementation details. The hook validates the method signature before installing, but Apple can change these classes between builds. This source targets iOS 16.2 and still requires on-device verification. If the app reports that no compatible hook was found, capture the class/selector diagnostics for that exact build instead of forcing an unchecked hook.
-
-## References
-
-- RootHide developer guide: https://github.com/roothide/Developer
-- RootHide path model: https://github.com/roothide/Developer/blob/main/roothide.md
-- Theos rootless/arm64e notes: https://theos.dev/docs/rootless
+## Known limitation: iOS 16.0 camera hook
+BWNodeOutput and the fallback camera-pipeline classes/selectors are private implementation details. The existing hook checks method signatures before installing, but the source was originally written against a later iOS 16 build. Class/selector availability and camera injection still require an iOS 16.0 runtime test. A successful package build alone does not prove camera frames are intercepted; verify hook status and output with a local camera test.

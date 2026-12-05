@@ -5,7 +5,6 @@ TWEAK_NAME = PrismCamCamera
 PrismCamCamera_FILES = Tweak.xm PCCameraProcessor.m ../shared/PCShared.m
 PrismCamCamera_CFLAGS = -fobjc-arc -I../shared
 PrismCamCamera_FRAMEWORKS = Foundation CoreImage CoreMedia CoreVideo ImageIO
-PrismCamCamera_LIBRARIES = substrate roothide
+PrismCamCamera_LIBRARIES = substrate
 
 include $(THEOS_MAKE_PATH)/tweak.mk
-

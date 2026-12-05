@@ -6,7 +6,7 @@
     <string>com.local.prismcam.streamd</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/libexec/PrismCamStreamd</string>
+        <string>/var/jb/usr/libexec/PrismCamStreamd</string>
     </array>
     <key>UserName</key>
     <string>mobile</string>

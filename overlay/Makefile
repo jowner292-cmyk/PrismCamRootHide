@@ -5,7 +5,6 @@ TWEAK_NAME = PrismCamOverlay
 PrismCamOverlay_FILES = Tweak.xm ../shared/PCShared.m
 PrismCamOverlay_CFLAGS = -fobjc-arc -I../shared
 PrismCamOverlay_FRAMEWORKS = UIKit Foundation
-PrismCamOverlay_LIBRARIES = substrate roothide
+PrismCamOverlay_LIBRARIES = substrate
 
 include $(THEOS_MAKE_PATH)/tweak.mk
-
