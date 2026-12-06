@@ -6,7 +6,7 @@ A small Dopamine-rootless tweak for iOS 16.x.
 
 Only SpringBoard's SBActivationFailedAlertItem, the repeated system dialog titled “iPhone is not Activated” with the “Ignore” and “Try Again” buttons.
 
-It filters that one alert at the SBAlertItemsController activation/presentation methods. Other SpringBoard alerts are passed through unchanged.
+It waits for SpringBoard's alert controller to load, then filters that one alert at the SBAlertItemsController activation/presentation methods. Other SpringBoard alerts are passed through unchanged.
 
 ## What it does not do
 
@@ -19,6 +19,6 @@ This is a UI suppression only. If the carrier activation check is genuinely fail
 
 ## Install / uninstall
 
-Install com.gtgt.quietactivationalert_1.0.0_iphoneos-arm64.deb in Sileo. A SpringBoard restart/respring is required.
+Install com.gtgt.quietactivationalert_1.0.1_iphoneos-arm64.deb in Sileo. A SpringBoard restart/respring is required.
 
 To undo it, remove Quiet Activation Alert in Sileo and respring. No other package or system preference is edited.

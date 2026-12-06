@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <substrate.h>
+#import <dispatch/dispatch.h>
 
 typedef void (*PCActivateAlertAnimated)(id, SEL, id, BOOL);
 typedef void (*PCActivateAlert)(id, SEL, id);
@@ -52,17 +53,72 @@ static void PCHookedPresentAlert(id self, SEL _cmd, id alertItem, id presenter, 
     }
 }
 
-static void PCHookSelector(Class targetClass, const char *selectorName, IMP replacement, IMP *original) {
-    if (!targetClass || !selectorName || !replacement || !original) return;
+
+static BOOL PCHookSelector(Class targetClass,
+                           const char *selectorName,
+                           IMP replacement,
+                           IMP *original) {
+    if (!targetClass || !selectorName || !replacement || !original) return NO;
 
     SEL selector = sel_registerName(selectorName);
     Method method = class_getInstanceMethod(targetClass, selector);
     if (!method) {
-        NSLog(@"[QuietActivationAlert] selector not found: %s", selectorName);
-        return;
+        NSLog(@"[QuietActivationAlert] selector not ready: %s", selectorName);
+        return NO;
     }
 
     MSHookMessageEx(targetClass, selector, replacement, original);
+    return (*original != NULL);
+}
+
+static BOOL PCHooksInstalled = NO;
+
+static void PCInstallHooks(unsigned attempt) {
+    if (PCHooksInstalled) return;
+
+    Class alertController = objc_getClass("SBAlertItemsController");
+    Class activationFailedClass = objc_getClass("SBActivationFailedAlertItem");
+
+    if (!alertController || !activationFailedClass) {
+        if (attempt < 30) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+                PCInstallHooks(attempt + 1);
+            });
+        } else {
+            NSLog(@"[QuietActivationAlert] SpringBoard alert classes never became available");
+        }
+        return;
+    }
+
+    BOOL animated = PCHookSelector(alertController,
+                                   "activateAlertItem:animated:",
+                                   (IMP)PCHookedActivateAlertAnimated,
+                                   (IMP *)&PCOrigActivateAlertAnimated);
+
+    BOOL activate = PCHookSelector(alertController,
+                                   "activateAlertItem:",
+                                   (IMP)PCHookedActivateAlert,
+                                   (IMP *)&PCOrigActivateAlert);
+
+    BOOL present = PCHookSelector(alertController,
+                                  "_presentAlertItem:withPresenter:animated:",
+                                  (IMP)PCHookedPresentAlert,
+                                  (IMP *)&PCOrigPresentAlert);
+
+    PCHooksInstalled = animated || activate || present;
+
+    if (PCHooksInstalled) {
+        NSLog(@"[QuietActivationAlert] installed: only SBActivationFailedAlertItem is filtered (activateAnimated=%d activate=%d present=%d)",
+              animated, activate, present);
+    } else if (attempt < 30) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            PCInstallHooks(attempt + 1);
+        });
+    } else {
+        NSLog(@"[QuietActivationAlert] no compatible alert-controller hooks found");
+    }
 }
 
 %ctor {
@@ -70,16 +126,10 @@ static void PCHookSelector(Class targetClass, const char *selectorName, IMP repl
         NSString *bundleID = [[NSBundle mainBundle] bundleIdentifier];
         if (![bundleID isEqualToString:@"com.apple.springboard"]) return;
 
-        Class alertController = objc_getClass("SBAlertItemsController");
-        if (!alertController) {
-            NSLog(@"[QuietActivationAlert] SBAlertItemsController not found");
-            return;
-        }
-
-        PCHookSelector(alertController, "activateAlertItem:animated:", (IMP)PCHookedActivateAlertAnimated, (IMP *)&PCOrigActivateAlertAnimated);
-        PCHookSelector(alertController, "activateAlertItem:", (IMP)PCHookedActivateAlert, (IMP *)&PCOrigActivateAlert);
-        PCHookSelector(alertController, "_presentAlertItem:withPresenter:animated:", (IMP)PCHookedPresentAlert, (IMP *)&PCOrigPresentAlert);
-
-        NSLog(@"[QuietActivationAlert] loaded; only SBActivationFailedAlertItem is filtered");
+        // SpringBoard's alert controller can be registered after injected tweak constructors run.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(NSEC_PER_SEC / 2)),
+                       dispatch_get_main_queue(), ^{
+            PCInstallHooks(0);
+        });
     }
 }

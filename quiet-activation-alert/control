@@ -1,6 +1,6 @@
 Package: com.gtgt.quietactivationalert
 Name: Quiet Activation Alert
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm64
 Description: Suppress only SpringBoard's repeated carrier activation failed alert
 Maintainer: GT
