@@ -1,0 +1,9 @@
+Package: com.gtgt.vcam.systemwide
+Name: VCam System-Wide Extension
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Extends VCam 1.1.0 frame substitution to BWNodeOutput camera outputs on iOS 16.
+Maintainer: gtgt
+Author: gtgt
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
