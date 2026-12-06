@@ -16,14 +16,14 @@ jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 30
-    env:
-      THEOS: ${{ runner.temp }}/theos
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
       - name: Install standard Theos
         run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           git clone --recursive https://github.com/theos/theos.git "$THEOS"
           echo "$THEOS/bin" >> "$GITHUB_PATH"
           brew install ldid
