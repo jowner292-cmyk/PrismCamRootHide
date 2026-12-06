@@ -1,24 +1,21 @@
-# VCam System-Wide Extension
+# WITHDRAWN — DO NOT INSTALL
 
-Additive Dopamine-rootless add-on for VCam 1.1.0. It does not replace VCam,
-change its OBS TCP receiver or settings, or touch 551UK.
+**VCam System-Wide Extension 1.0.0 is withdrawn and unsafe. Do not install or
+reinstall it.**
 
-VCam 1.1.0 already hooks BWFigVideoCaptureStream for video and still callbacks.
-This extension additionally hooks iOS 16 BWNodeOutput -emitSampleBuffer: in
-mediaserverd, then invokes VCam's existing shared frame renderer on each video
-pixel buffer before forwarding it downstream. This is intended to cover camera
-outputs that bypass VCam's existing stream callback path.
+On the target iPhone 11 Pro Max running iOS 16.0 and Dopamine rootless, testing
+caused a repeated mediaserverd/SpringBoard respring loop. It also failed to
+make camera substitution work consistently across apps.
 
-The code checks the exact arm64e Mach-O UUID before using either private offset.
-A different binary, a non-arm64e slice, a missing class, or unexpected selector
-signature leaves the extension inactive.
+The likely unsafe design was calling VCam's private shared frame-render routine
+from an additional BWNodeOutput callback without validating the renderer's
+threading, frame ownership, stream type, or re-entrancy assumptions. Compilation
+and package inspection were not sufficient to establish runtime safety.
 
-Validated arm64e UUID:
-16f1eda8-37a7-3609-88b0-3e4927d39bf9
+The GitHub Actions workflow and published build artifact have been disabled
+and withdrawn. This source is retained only as a record of the failed attempt.
+It must not be packaged or installed again as-is.
 
-Build using the Build VCam System-Wide Add-on GitHub Actions workflow on the
-vcam-systemwide-addon branch.
-
-Test Apple Camera front/rear, Instagram Stories, Telegram photo/video, and
-Tagged. Remove com.gtgt.vcam.systemwide in Sileo/Zebra to roll back. Original
-VCam and 551UK packages remain installed.
+Recovery: use Dopamine's built-in Tweak Injection off / safe-mode flow, then
+remove package identifier com.gtgt.vcam.systemwide in Sileo or Zebra. Keep the
+original com.vcam package and 551UK package untouched.
