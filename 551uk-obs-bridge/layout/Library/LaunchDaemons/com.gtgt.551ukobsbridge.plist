@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.gtgt.551ukobsbridge</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/var/jb/usr/libexec/551UKOBSBridgeD</string>
+    </array>
+    <key>UserName</key>
+    <string>mobile</string>
+    <key>GroupName</key>
+    <string>mobile</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/var/mobile/Media/DCIM/551UK-OBS-Bridge/daemon.log</string>
+    <key>StandardErrorPath</key>
+    <string>/var/mobile/Media/DCIM/551UK-OBS-Bridge/daemon-error.log</string>
+</dict>
+</plist>

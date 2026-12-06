@@ -1,0 +1,9 @@
+#!/bin/sh
+LD="/var/jb/Library/LaunchDaemons/com.gtgt.551ukobsbridge.plist"
+
+# Stop only the 551UK OBS Bridge listener.
+if [ -f "$LD" ]; then
+    /bin/launchctl unload "$LD" >/dev/null 2>&1 || true
+fi
+
+exit 0

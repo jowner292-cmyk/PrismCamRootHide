@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+DIR="/var/mobile/Media/DCIM/551UK-OBS-Bridge"
+LD="/var/jb/Library/LaunchDaemons/com.gtgt.551ukobsbridge.plist"
+
+mkdir -p "$DIR"
+chown mobile:mobile "$DIR" 2>/dev/null || true
+chmod 700 "$DIR" 2>/dev/null || true
+
+# Load only this add-on's listener. Do not edit or reload 551UK's files/services.
+if [ -f "$LD" ]; then
+    /bin/launchctl unload "$LD" >/dev/null 2>&1 || true
+    /bin/launchctl load "$LD" >/dev/null 2>&1 || true
+fi
+
+exit 0
