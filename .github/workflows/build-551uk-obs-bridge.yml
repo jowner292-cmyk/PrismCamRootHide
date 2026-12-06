@@ -30,9 +30,9 @@ jobs:
       - name: Verify package metadata and contents
         working-directory: 551uk-obs-bridge
         run: |
-          test -f packages/com.gtgt.551ukobsbridge_0.1.1_iphoneos-arm64.deb
-          dpkg-deb --info packages/com.gtgt.551ukobsbridge_0.1.1_iphoneos-arm64.deb
-          dpkg-deb --contents packages/com.gtgt.551ukobsbridge_0.1.1_iphoneos-arm64.deb
+          test -f packages/com.gtgt.551ukobsbridge_0.1.2_iphoneos-arm64.deb
+          dpkg-deb --info packages/com.gtgt.551ukobsbridge_0.1.2_iphoneos-arm64.deb
+          dpkg-deb --contents packages/com.gtgt.551ukobsbridge_0.1.2_iphoneos-arm64.deb
       - name: Upload DEB
         uses: actions/upload-artifact@v4
         with:
