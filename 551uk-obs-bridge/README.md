@@ -18,7 +18,7 @@ Build from this folder using Theos with the rootless package scheme:
 
     make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS="arm64 arm64e" TARGET=iphone:clang:latest:16.0
 
-The package identifier is com.gtgt.551ukobsbridge; the output is a separate 551UK-OBS-Bridge DEB. It depends on 551UK Virtual Cam 2.5.37 or newer.
+The package identifier is com.gtgt.551ukobsbridge (v0.1.1); the output is a separate 551UK-OBS-Bridge DEB. It depends on 551UK Virtual Cam 2.5.37 or newer.
 
 ## Install and pair
 
@@ -47,6 +47,6 @@ The daemon writes daemon-status.plist; the camera adapter writes camera-status.p
 
 Target: iPhone 11 Pro Max, iOS 16.0, Dopamine rootless, 551UK Virtual Cam 2.5.37.
 
-The camera integration is intentionally fail-open and strictly scoped to calls originating in VCamCore.dylib. The original camera sample is returned unchanged whenever the 551UK configuration is off, the caller is another component, no current OBS frame exists, or frame conversion fails.
+The adapter does not install its AVFoundation hook at all unless 551UK Master Enable is already on when mediaserverd starts. After changing that master setting, use 551UK's normal Apply/Respring action. Once loaded, the camera integration is intentionally fail-open and strictly scoped to calls originating in VCamCore.dylib. The original camera sample is returned unchanged whenever the 551UK configuration is off, the caller is another component, no current OBS frame exists, or frame conversion fails.
 
 This source must be built and runtime-tested with 551UK enabled on the target phone before being treated as a verified release. A successful compile confirms packaging, not camera compatibility. The package is separate; never install it alongside another experimental broad camera hook.

@@ -1,6 +1,6 @@
 Package: com.gtgt.551ukobsbridge
 Name: 551UK OBS Bridge
-Version: 0.1.0
+Version: 0.1.1
 Architecture: iphoneos-arm64
 Description: OBS MJPEG source adapter for 551UK Virtual Cam
 Maintainer: Local build

@@ -179,6 +179,17 @@ static CMSampleBufferRef PCBridgeCopyNextSampleBuffer(id self, SEL selector) {
 }
 
 static void PCInstallHook(unsigned attempt) {
+    // Do not install any AVFoundation hook unless 551UK itself is master-enabled.
+    // 551UK's Apply/Respring restarts mediaserverd when this setting changes.
+    NSDictionary *startupConfig = [NSDictionary dictionaryWithContentsOfFile:PCConfigPath];
+    if (![startupConfig[@"masterEnabled"] boolValue]) {
+        PCWriteStatus(@"No decoder hook installed: enable 551UK Master Enable and Apply/Respring", @{
+            @"hookInstalled": @NO,
+            @"waitingFor551UKMasterEnable": @YES
+        });
+        return;
+    }
+
     Class outputClass = objc_getClass("AVAssetReaderTrackOutput");
     SEL selector = sel_registerName("copyNextSampleBuffer");
 
