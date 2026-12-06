@@ -1,0 +1,40 @@
+name: Build VCam System-Wide Add-on
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+      - name: Install standard Theos
+        run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          git clone --recursive https://github.com/theos/theos.git "$THEOS"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          brew install ldid
+      - name: Validate package metadata
+        run: |
+          plutil -lint vcam-systemwide-addon/layout/Library/MobileSubstrate/DynamicLibraries/VCamSystemWide.plist
+          grep -q 'Package: com.gtgt.vcam.systemwide' vcam-systemwide-addon/control
+      - name: Build rootless package
+        working-directory: vcam-systemwide-addon
+        run: |
+          make clean package FINALPACKAGE=1 \
+            THEOS_PACKAGE_SCHEME=rootless \
+            ARCHS="arm64 arm64e" \
+            TARGET=iphone:clang:latest:16.0
+      - name: Upload DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: VCam-System-Wide-Rootless-DEB
+          path: vcam-systemwide-addon/packages/*.deb
+          if-no-files-found: error
+          retention-days: 14
