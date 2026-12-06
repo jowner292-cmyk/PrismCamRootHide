@@ -1,0 +1,9 @@
+Package: com.gtgt.quietactivationalert
+Name: Quiet Activation Alert
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Suppress only SpringBoard's repeated carrier activation failed alert
+Maintainer: GT
+Author: GT
+Section: Tweaks
+Depends: firmware (>= 15.0), ellekit
