@@ -1,0 +1,42 @@
+name: Build 551UK OBS Bridge (Dopamine Rootless)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install standard Theos
+        run: |
+          THEOS="$RUNNER_TEMP/theos"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          git clone --recursive https://github.com/theos/theos.git "$THEOS"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          brew install ldid dpkg
+      - name: Build separate 551UK adapter
+        working-directory: 551uk-obs-bridge
+        run: |
+          make clean package FINALPACKAGE=1 \
+            THEOS_PACKAGE_SCHEME=rootless \
+            ARCHS="arm64 arm64e" \
+            TARGET=iphone:clang:latest:16.0
+      - name: Verify package metadata and contents
+        working-directory: 551uk-obs-bridge
+        run: |
+          test -f packages/com.gtgt.551ukobsbridge_0.1.0_iphoneos-arm64.deb
+          dpkg-deb --info packages/com.gtgt.551ukobsbridge_0.1.0_iphoneos-arm64.deb
+          dpkg-deb --contents packages/com.gtgt.551ukobsbridge_0.1.0_iphoneos-arm64.deb
+      - name: Upload DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: 551UK-OBS-Bridge-DEB
+          path: 551uk-obs-bridge/packages/*.deb
+          if-no-files-found: error
+          retention-days: 14
