@@ -22,7 +22,7 @@ jobs:
           brew install ldid
       - name: Validate package metadata
         run: |
-          plutil -lint vcam-systemwide-addon/layout/Library/MobileSubstrate/DynamicLibraries/VCamSystemWide.plist
+          plutil -lint vcam-systemwide-addon/VCamSystemWide.plist
           grep -q 'Package: com.gtgt.vcam.systemwide' vcam-systemwide-addon/control
       - name: Build rootless package
         working-directory: vcam-systemwide-addon
