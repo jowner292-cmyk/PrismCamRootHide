@@ -23,6 +23,25 @@ static CFTimeInterval PCLastFrameStat = 0;
 static CFTimeInterval PCLastStatusWrite = 0;
 static BOOL PCHookInstalled = NO;
 
+// 551UK's own renderer explicitly requests sRGB. Preserve the decoded
+// CIImage's source colour space instead of forcing an sRGB conversion.
+typedef void (*PCRenderWithColorSpaceFunction)(id, SEL, CIImage *, CVPixelBufferRef, CGRect, CGColorSpaceRef);
+static PCRenderWithColorSpaceFunction PCOriginalRenderWithColorSpace = NULL;
+static BOOL PCCallerIs551UKCore(void *returnAddress);
+
+static void PCBridgeRenderPreservingSourceColorSpace(id self, SEL selector, CIImage *image,
+                                                       CVPixelBufferRef pixelBuffer, CGRect bounds,
+                                                       CGColorSpaceRef requestedColorSpace) {
+    void *caller = __builtin_return_address(0);
+    if (PCCallerIs551UKCore(caller)) {
+        CGColorSpaceRef sourceColorSpace = image ? image.colorSpace : NULL;
+        requestedColorSpace = sourceColorSpace;
+    }
+    if (PCOriginalRenderWithColorSpace) {
+        PCOriginalRenderWithColorSpace(self, selector, image, pixelBuffer, bounds, requestedColorSpace);
+    }
+}
+
 typedef int (*PCApplyLibSandyProfileFunction)(const char *);
 static void *PCLibSandyHandle = NULL;
 static BOOL PCSandboxProfileApplied = NO;
@@ -79,7 +98,10 @@ static BOOL PCGetCurrentOBSImage(CIImage * __strong *imageOut) {
     BOOL masterEnabled = [PCConfiguration[@"masterEnabled"] boolValue];
     BOOL virtualEnabled = [PCConfiguration[@"enabled"] boolValue];
     BOOL videoMode = [PCConfiguration[@"mediaType"] isEqualToString:@"video"];
-    if (!masterEnabled || !virtualEnabled || !videoMode) {
+    // The phone's 551UK overlay owns source selection. Media mode must never
+    // be overwritten by incoming OBS frames, even while the PC relay is live.
+    BOOL obsSourceSelected = [PCConfiguration[@"obsBridgeMode"] isEqualToString:@"obs"];
+    if (!masterEnabled || !virtualEnabled || !videoMode || !obsSourceSelected) {
         PCOBSImage = nil;
         PCOBSImageDate = nil;
         [PCStateLock unlock];
@@ -263,6 +285,18 @@ static void PCInstallHook(unsigned attempt) {
                     (IMP)PCBridgeCopyNextSampleBuffer,
                     (IMP *)&PCOriginalCopyNextSampleBuffer);
     PCHookInstalled = (PCOriginalCopyNextSampleBuffer != NULL);
+
+    // Keep 551UK's own frames in their decoded source colour space. This hook
+    // is scoped to VCamCore.dylib call sites; all other CIContext users are
+    // passed through with their original requested colour space.
+    Class contextClass = objc_getClass("CIContext");
+    SEL renderSelector = sel_registerName("render:toCVPixelBuffer:bounds:colorSpace:");
+    Method renderMethod = contextClass ? class_getInstanceMethod(contextClass, renderSelector) : NULL;
+    if (renderMethod && method_getNumberOfArguments(renderMethod) == 6) {
+        MSHookMessageEx(contextClass, renderSelector,
+                        (IMP)PCBridgeRenderPreservingSourceColorSpace,
+                        (IMP *)&PCOriginalRenderWithColorSpace);
+    }
 
     PCWriteStatus(PCHookInstalled
         ? @"551UK decoder adapter loaded; waiting for OBS and 551UK video mode"
