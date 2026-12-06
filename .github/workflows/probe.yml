@@ -1,0 +1,45 @@
+name: Build PrismCam source-output diagnostic probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - vcam-source-output-probe
+    paths:
+      - "probe/**"
+      - ".github/workflows/probe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      THEOS: ${{ runner.temp }}/theos
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install standard Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git "$THEOS"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          brew install ldid
+
+      - name: Build diagnostic package
+        working-directory: probe
+        run: |
+          make clean package FINALPACKAGE=1 \
+            THEOS_PACKAGE_SCHEME=rootless \
+            ARCHS="arm64 arm64e" \
+            TARGET=iphone:clang:latest:16.0
+
+      - name: Upload diagnostic DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrismCam-Source-Output-Probe
+          path: probe/packages/*.deb
+          if-no-files-found: error
+          retention-days: 7
