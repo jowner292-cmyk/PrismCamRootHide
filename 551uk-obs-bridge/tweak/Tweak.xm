@@ -23,6 +23,36 @@ static CFTimeInterval PCLastFrameStat = 0;
 static CFTimeInterval PCLastStatusWrite = 0;
 static BOOL PCHookInstalled = NO;
 
+typedef int (*PCApplyLibSandyProfileFunction)(const char *);
+static void *PCLibSandyHandle = NULL;
+static BOOL PCSandboxProfileApplied = NO;
+
+static BOOL PCApplySandboxProfile(void) {
+    if (PCSandboxProfileApplied) return YES;
+
+    if (!PCLibSandyHandle) {
+        PCLibSandyHandle = dlopen("/var/jb/usr/lib/libsandy.dylib", RTLD_NOW);
+    }
+    if (!PCLibSandyHandle) {
+        NSLog(@"[551UKOBSBridge] could not load libSandy: %s", dlerror());
+        return NO;
+    }
+
+    PCApplyLibSandyProfileFunction applyProfile =
+        (PCApplyLibSandyProfileFunction)dlsym(PCLibSandyHandle, "libSandy_applyProfile");
+    if (!applyProfile) {
+        NSLog(@"[551UKOBSBridge] libSandy_applyProfile is unavailable");
+        return NO;
+    }
+
+    int result = applyProfile("551UKOBSBridge");
+    PCSandboxProfileApplied = (result == 0);
+    if (!PCSandboxProfileApplied) {
+        NSLog(@"[551UKOBSBridge] libSandy profile application failed: %d", result);
+    }
+    return PCSandboxProfileApplied;
+}
+
 static void PCWriteStatus(NSString *message, NSDictionary *extra) {
     CFTimeInterval now = CFAbsoluteTimeGetCurrent();
     if (now - PCLastStatusWrite < 1.0) return;
@@ -128,12 +158,9 @@ static void PCReplace551UKDecodedFrame(CMSampleBufferRef sampleBuffer) {
             }];
         });
 
-        CGColorSpaceRef colorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-        [context render:output
-        toCVPixelBuffer:pixelBuffer
-                 bounds:target
-             colorSpace:colorSpace];
-        if (colorSpace) CGColorSpaceRelease(colorSpace);
+        // The observed 551UK decoder supplies 420f (bi-planar NV12).
+        // Core Image renders directly into this CVPixelBuffer format.
+        [context render:output toCVPixelBuffer:pixelBuffer];
 
         PCWriteStatus(@"OBS frames are being supplied to the 551UK decoder", @{
             @"active": @YES,
@@ -179,6 +206,15 @@ static CMSampleBufferRef PCBridgeCopyNextSampleBuffer(id self, SEL selector) {
 }
 
 static void PCInstallHook(unsigned attempt) {
+    // Obtain this add-on's narrow file permission inside mediaserverd first.
+    if (!PCApplySandboxProfile()) {
+        if (attempt < 20) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC),
+                           dispatch_get_main_queue(), ^{ PCInstallHook(attempt + 1); });
+        }
+        return;
+    }
+
     // Do not install any AVFoundation hook unless 551UK itself is master-enabled.
     // 551UK's Apply/Respring restarts mediaserverd when this setting changes.
     NSDictionary *startupConfig = [NSDictionary dictionaryWithContentsOfFile:PCConfigPath];
