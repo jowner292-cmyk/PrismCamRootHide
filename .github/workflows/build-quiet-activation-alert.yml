@@ -1,0 +1,42 @@
+name: Build Quiet Activation Alert (Dopamine Rootless)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install Theos
+        run: |
+          THEOS="$RUNNER_TEMP/theos"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          git clone --recursive https://github.com/theos/theos.git "$THEOS"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          brew install ldid dpkg
+      - name: Build separate SpringBoard alert filter
+        working-directory: quiet-activation-alert
+        run: |
+          make clean package FINALPACKAGE=1 \
+            THEOS_PACKAGE_SCHEME=rootless \
+            ARCHS="arm64 arm64e" \
+            TARGET=iphone:clang:latest:16.0
+      - name: Verify package
+        working-directory: quiet-activation-alert
+        run: |
+          test -f packages/com.gtgt.quietactivationalert_1.0.0_iphoneos-arm64.deb
+          dpkg-deb --info packages/com.gtgt.quietactivationalert_1.0.0_iphoneos-arm64.deb
+          dpkg-deb --contents packages/com.gtgt.quietactivationalert_1.0.0_iphoneos-arm64.deb
+      - name: Upload DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quiet-Activation-Alert-DEB
+          path: quiet-activation-alert/packages/*.deb
+          if-no-files-found: error
+          retention-days: 14
