@@ -11,7 +11,7 @@ A separate Dopamine-rootless add-on for 551UK Virtual Cam. It is not a replaceme
 - The source selector is added directly to 551UK's existing floating overlay, beside Choose Media and Toggle Virtual Camera.
 - Selecting OBS or 551UK Media is exclusive: the adapter only substitutes frames when the phone overlay is set to OBS.
 - If OBS disconnects, the latest frame becomes stale and the adapter leaves 551UK's original decoded frame untouched.
-- For 551UK's own Core Image render call, the add-on preserves the decoded image's source colour space instead of forcing the explicit sRGB conversion.
+- For 551UK's own Core Image render call, the add-on requests the decoded image's source colour space; this requires an on-device A/B check against the stock renderer.
 
 The add-on applies a libSandy profile granting mediaserverd read/write access only to /var/mobile/Media/DCIM/551UK-OBS-Bridge. It does not change 551UK's own sandbox profile. The add-on does not replace or patch 551UK's camera-pipeline hook. It does not edit 551UK's preference file, media files, launch daemons, microphone path, or app whitelist. This first adapter is video-only: the existing 551UK virtual microphone/audio source remains as configured in 551UK.
 

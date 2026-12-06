@@ -46,15 +46,9 @@ static void PCBridgePresentViewController(UIViewController *self, SEL selector,
                 handler:^(__unused UIAlertAction *action) {
                     NSString *nextMode = obsSelected ? @"media" : @"obs";
                     if (!PCSetBridgeMode(nextMode)) {
-                        UIAlertController *error = [UIAlertController
-                            alertControllerWithTitle:@"551UK OBS Bridge"
-                            message:@"Could not save the source selection."
-                            preferredStyle:UIAlertControllerStyleAlert];
-                        [error addAction:[UIAlertAction actionWithTitle:@"OK"
-                            style:UIAlertActionStyleDefault handler:nil]];
-                        UIViewController *presenter = UIApplication.sharedApplication.keyWindow.rootViewController;
-                        while (presenter.presentedViewController) presenter = presenter.presentedViewController;
-                        [presenter presentViewController:error animated:YES completion:nil];
+                        NSLog(@"[551UKOBSBridgeOverlay] Could not save source mode %@", nextMode);
+                    } else {
+                        NSLog(@"[551UKOBSBridgeOverlay] Source mode changed to %@", nextMode);
                     }
                 }];
             [alert addAction:sourceAction];
